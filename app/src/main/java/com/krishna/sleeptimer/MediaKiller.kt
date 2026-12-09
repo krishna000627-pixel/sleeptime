@@ -8,6 +8,7 @@ import android.media.AudioManager
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.KeyEvent
 import kotlinx.coroutines.CoroutineScope
@@ -17,10 +18,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * QuestBlock-grade multi-layer media stop engine:
- * 1. Dispatches KEYCODE_MEDIA_STOP + KEYCODE_MEDIA_PAUSE.
- * 2. Calls transportControls.stop() & .pause() on all active MediaSessions (when Notification Access is granted).
- * 3. Briefly claims AUDIOFOCUS_GAIN if AudioManager.isMusicActive is still true.
+ * 3-layer media-stop engine:
+ * 1. KEYCODE_MEDIA_STOP + KEYCODE_MEDIA_PAUSE via AudioManager.
+ * 2. transportControls.stop() + .pause() on all active external MediaSessions.
+ * 3. Brief AUDIOFOCUS_GAIN claim if AudioManager.isMusicActive remains true.
  */
 object MediaKiller {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -29,6 +30,11 @@ object MediaKiller {
     fun hasNotificationAccess(context: Context): Boolean {
         val enabled = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners") ?: return false
         return enabled.contains(context.packageName)
+    }
+
+    fun isIgnoringBatteryOptimizations(context: Context): Boolean {
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return true
+        return pm.isIgnoringBatteryOptimizations(context.packageName)
     }
 
     fun isExternalMediaPlaying(context: Context): Boolean {
