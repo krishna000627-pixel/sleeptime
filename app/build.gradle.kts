@@ -29,8 +29,8 @@ android {
         applicationId = "com.krishna.sleeptimer"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.3.3"
+        versionCode = 8
+        versionName = "1.3.4"
     }
 
     signingConfigs {

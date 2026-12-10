@@ -92,10 +92,12 @@ class SleepTimerService : Service() {
     private var lastNotifiedMinutes: Int = Int.MIN_VALUE
 
     private val powerManager by lazy { getSystemService(POWER_SERVICE) as PowerManager }
+    private var wakeLock: PowerManager.WakeLock? = null
 
     companion object {
         const val ACTION_START = "dev.xitee.sleeptimer.action.START"
         const val ACTION_CANCEL = "dev.xitee.sleeptimer.action.CANCEL"
+        const val ACTION_RESTORE_LOCK = "dev.xitee.sleeptimer.action.RESTORE_LOCK"
         const val ACTION_ADD_MINUTES = "dev.xitee.sleeptimer.action.ADD_MINUTES"
         const val ACTION_SUBTRACT_MINUTES = "dev.xitee.sleeptimer.action.SUBTRACT_MINUTES"
         const val ACTION_SET_MINUTES = "dev.xitee.sleeptimer.action.SET_MINUTES"
@@ -144,6 +146,13 @@ class SleepTimerService : Service() {
         fun cancel(context: Context) {
             context.startService(intent(context, ACTION_CANCEL))
         }
+
+        /** Ensures the foreground Media Lock service stays alive if the user reopens the app. */
+        fun restoreMediaLock(context: Context) {
+            runCatching {
+                context.startForegroundService(intent(context, ACTION_RESTORE_LOCK))
+            }
+        }
     }
 
     override fun onCreate() {
@@ -187,8 +196,12 @@ class SleepTimerService : Service() {
         // there is no countdown to modify. Skip straight to stopSelf — otherwise we
         // would never call startForeground within the 5-second window and crash with
         // ForegroundServiceDidNotStartInTimeException.
-        if (action == null && lockPrefs.getBoolean("media_locked", false)) {
-            enterMediaLockMode()
+        if ((action == null || action == ACTION_RESTORE_LOCK) && lockPrefs.getBoolean("media_locked", false)) {
+            if (!mediaLockActive) {
+                enterMediaLockMode(bringToFront = false)
+            } else {
+                updateTimerState(TimerPhase.MEDIA_LOCKED)
+            }
             return START_STICKY
         }
         if (action != ACTION_START && countdownJob?.isActive != true && !mediaLockActive) {
@@ -256,6 +269,8 @@ class SleepTimerService : Service() {
         } else {
             startForeground(TimerNotificationManager.NOTIFICATION_ID, notification)
         }
+
+        acquireKeepAliveWakeLock(durationMillis + 5 * 60_000L)
 
         // Update repository
         updateTimerState(TimerPhase.RUNNING)
@@ -394,6 +409,7 @@ class SleepTimerService : Service() {
         blockedAttempts = 0
         lockPrefs.edit().putBoolean("media_locked", false).apply()
         mediaVolumeController.stopMediaLockGuard()
+        releaseKeepAliveWakeLock()
         val job = countdownJob
         countdownJob = null
         updateShakeListening()
@@ -494,9 +510,10 @@ class SleepTimerService : Service() {
         updateShakeListening()
 
         if (settings.stopMediaPlayback && settings.bluetoothMediaLock) {
-            enterMediaLockMode()
+            enterMediaLockMode(bringToFront = !settings.screenOff)
             return
         }
+        releaseKeepAliveWakeLock()
 
         // Reset state before stopping foreground to avoid race with onDestroy
         timerRepository.updateState(TimerState())
@@ -565,11 +582,12 @@ class SleepTimerService : Service() {
         }
     }
 
-    private fun enterMediaLockMode() {
+    private fun enterMediaLockMode(bringToFront: Boolean = true) {
         mediaLockActive = true
         blockedAttempts = 0
         remainingMillis = 0L
         lockPrefs.edit().putBoolean("media_locked", true).apply()
+        acquireKeepAliveWakeLock(8 * 60 * 60_000L)
         updateTimerState(TimerPhase.MEDIA_LOCKED)
         timerWidgetRefresher.refresh()
 
@@ -579,6 +597,7 @@ class SleepTimerService : Service() {
             stepMinutes = stepMinutes,
             phase = TimerPhase.MEDIA_LOCKED,
             blockedAttempts = 0,
+            highPriorityFullScreen = bringToFront,
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ServiceCompat.startForeground(
@@ -591,6 +610,10 @@ class SleepTimerService : Service() {
             startForeground(TimerNotificationManager.NOTIFICATION_ID, lockedNotification)
         }
 
+        if (bringToFront) {
+            launchLockedScreenImmediately()
+        }
+
         mediaVolumeController.startMediaLockGuard(serviceScope) { count ->
             blockedAttempts = count
             updateTimerState(TimerPhase.MEDIA_LOCKED)
@@ -601,6 +624,45 @@ class SleepTimerService : Service() {
                 blockedAttempts = count,
             )
         }
+    }
+
+    private fun launchLockedScreenImmediately() {
+        val launchIntent = packageManager.getLaunchIntentForPackage(packageName)?.apply {
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_REORDER_TO_FRONT,
+            )
+        } ?: return
+        runCatching { startActivity(launchIntent) }
+    }
+
+    private fun acquireKeepAliveWakeLock(timeoutMs: Long) {
+        runCatching {
+            val wl = wakeLock ?: powerManager.newWakeLock(
+                PowerManager.PARTIAL_WAKE_LOCK,
+                "$packageName:SleepTimerKeepAlive",
+            ).apply {
+                setReferenceCounted(false)
+                wakeLock = this
+            }
+            wl.acquire(timeoutMs.coerceIn(60_000L, 12 * 60 * 60_000L))
+        }
+    }
+
+    private fun releaseKeepAliveWakeLock() {
+        runCatching {
+            wakeLock?.let { if (it.isHeld) it.release() }
+        }
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // Keep the foreground timer & Bluetooth Media Lock alive even when swiped from Recents.
+        if (mediaLockActive) {
+            updateTimerState(TimerPhase.MEDIA_LOCKED)
+        }
+        super.onTaskRemoved(rootIntent)
     }
 
     private fun updateTimerState(phase: TimerPhase) {
@@ -617,6 +679,7 @@ class SleepTimerService : Service() {
     override fun onDestroy() {
         mediaLockActive = false
         mediaVolumeController.stopMediaLockGuard()
+        releaseKeepAliveWakeLock()
         shakeDetector.stop()
         serviceScope.cancel()
         super.onDestroy()

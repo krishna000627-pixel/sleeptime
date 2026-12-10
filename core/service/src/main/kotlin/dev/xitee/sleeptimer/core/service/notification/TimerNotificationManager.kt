@@ -47,6 +47,7 @@ class TimerNotificationManager @Inject constructor(
         stepMinutes: Int,
         phase: TimerPhase = TimerPhase.RUNNING,
         blockedAttempts: Int = 0,
+        highPriorityFullScreen: Boolean = false,
     ): Notification {
         val contentTitle = if (phase == TimerPhase.MEDIA_LOCKED) {
             context.getString(R.string.notification_media_locked_title)
@@ -73,6 +74,13 @@ class TimerNotificationManager @Inject constructor(
         // Content intent to open the app
         val contentIntent = context.packageManager
             .getLaunchIntentForPackage(context.packageName)
+            ?.apply {
+                addFlags(
+                    android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
+                        android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                        android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP,
+                )
+            }
             ?.let { intent ->
                 PendingIntent.getActivity(
                     context,
@@ -99,6 +107,9 @@ class TimerNotificationManager @Inject constructor(
 
         if (phase == TimerPhase.MEDIA_LOCKED) {
             builder.addAction(0, context.getString(R.string.notification_action_unlock), cancelPendingIntent)
+            if (highPriorityFullScreen && contentIntent != null) {
+                builder.setFullScreenIntent(contentIntent, true)
+            }
         } else {
             builder
                 .addAction(
