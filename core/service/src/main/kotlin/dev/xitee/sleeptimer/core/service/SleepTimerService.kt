@@ -70,6 +70,7 @@ class SleepTimerService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var countdownJob: Job? = null
+    private var mediaLockActive: Boolean = false
 
     // Deadline on the elapsedRealtime clock. delay() ticks are uptime-based and pause
     // while the CPU deep-sleeps, so the remaining time must be re-derived from a clock
@@ -184,7 +185,7 @@ class SleepTimerService : Service() {
         // there is no countdown to modify. Skip straight to stopSelf — otherwise we
         // would never call startForeground within the 5-second window and crash with
         // ForegroundServiceDidNotStartInTimeException.
-        if (action != ACTION_START && countdownJob?.isActive != true) {
+        if (action != ACTION_START && countdownJob?.isActive != true && !mediaLockActive) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -218,6 +219,8 @@ class SleepTimerService : Service() {
 
     private fun startTimer(durationMillis: Long) {
         timerGeneration++
+        mediaLockActive = false
+        mediaVolumeController.stopMediaLockGuard()
         val previousJob = countdownJob
 
         totalDurationMillis = durationMillis
@@ -375,6 +378,8 @@ class SleepTimerService : Service() {
     }
 
     private fun cancelTimer() {
+        mediaLockActive = false
+        mediaVolumeController.stopMediaLockGuard()
         val job = countdownJob
         countdownJob = null
         updateShakeListening()
@@ -474,6 +479,16 @@ class SleepTimerService : Service() {
         countdownJob = null
         updateShakeListening()
 
+        if (settings.stopMediaPlayback && settings.bluetoothMediaLock) {
+            mediaLockActive = true
+            remainingMillis = 0L
+            updateTimerState(TimerPhase.MEDIA_LOCKED)
+            timerWidgetRefresher.refresh()
+            notificationManager.updateNotification(0, stepMinutes, TimerPhase.MEDIA_LOCKED)
+            mediaVolumeController.startMediaLockGuard(serviceScope)
+            return
+        }
+
         // Reset state before stopping foreground to avoid race with onDestroy
         timerRepository.updateState(TimerState())
         // Push the idle draw to the widgets before we let the process go: the
@@ -552,6 +567,8 @@ class SleepTimerService : Service() {
     }
 
     override fun onDestroy() {
+        mediaLockActive = false
+        mediaVolumeController.stopMediaLockGuard()
         shakeDetector.stop()
         serviceScope.cancel()
         super.onDestroy()

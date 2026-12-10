@@ -111,6 +111,7 @@ class SleepTimerTileService : TileService() {
         val statusText = when (model.phase) {
             TimerPhase.WAITING_FOR_TRACK_END -> getString(R.string.qs_tile_waiting_for_track_end)
             TimerPhase.FADING_OUT -> getString(R.string.qs_tile_fading_out)
+            TimerPhase.MEDIA_LOCKED -> getString(R.string.qs_tile_media_locked)
             // coerceAtLeast: the helper rounds up, but the service publishes one
             // final RUNNING tick with remainingMillis == 0 before the phase flips —
             // never show "0 min".

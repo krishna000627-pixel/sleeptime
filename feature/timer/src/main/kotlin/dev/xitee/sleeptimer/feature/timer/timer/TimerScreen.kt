@@ -210,8 +210,9 @@ private fun TimerContent(
     }
 
     // Waiting for the song to end and the fade-out render like a countdown at zero.
+    val isLocked = uiState is TimerUiState.MediaLocked
     val isEnding = uiState is TimerUiState.WaitingForTrackEnd || uiState is TimerUiState.FadingOut
-    val isRunning = uiState is TimerUiState.Running || isEnding
+    val isRunning = uiState is TimerUiState.Running || isEnding || isLocked
 
     LaunchedEffect(uiState) {
         if (uiState is TimerUiState.Idle) {
@@ -233,7 +234,7 @@ private fun TimerContent(
     } else when (val s = uiState) {
         is TimerUiState.Idle -> s.selectedMinutes
         is TimerUiState.Running -> remainingMillisToDisplayMinutes(s.remainingMillis)
-        is TimerUiState.WaitingForTrackEnd, is TimerUiState.FadingOut -> 0
+        is TimerUiState.WaitingForTrackEnd, is TimerUiState.FadingOut, is TimerUiState.MediaLocked -> 0
     }
 
     TimerBackground(
@@ -267,8 +268,12 @@ private fun TimerContent(
             val timeFormatter = remember(context) {
                 android.text.format.DateFormat.getTimeFormat(context)
             }
-            val endetText: String? = endMillis?.let {
-                stringResource(R.string.ends_at_time, timeFormatter.format(java.util.Date(it)))
+            val endetText: String? = if (isLocked) {
+                stringResource(R.string.media_locked_status)
+            } else {
+                endMillis?.let {
+                    stringResource(R.string.ends_at_time, timeFormatter.format(java.util.Date(it)))
+                }
             }
             val endetTextStyle = MaterialTheme.typography.bodyLarge
             val textMeasurer = rememberTextMeasurer()
@@ -360,7 +365,7 @@ private fun TimerContent(
                             Text(
                                 text = endetText,
                                 style = endetTextStyle,
-                                color = appTheme().textDim,
+                                color = if (isLocked) appTheme().accent else appTheme().textDim,
                                 modifier = Modifier.graphicsLayer { rotationZ = animatedAngle },
                             )
                         }

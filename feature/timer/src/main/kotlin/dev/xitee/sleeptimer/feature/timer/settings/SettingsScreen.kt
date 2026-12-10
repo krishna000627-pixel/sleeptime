@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreTime
 import androidx.compose.material.icons.filled.MusicOff
 import androidx.compose.material.icons.filled.PhoneAndroid
@@ -376,6 +377,13 @@ private fun SettingsContent(
                     description = stringResource(R.string.playback_description),
                     checked = uiState.settings.stopMediaPlayback,
                     onCheckedChange = { viewModel.updateStopMediaPlayback(it) },
+                )
+                SettingsToggleRow(
+                    icon = Icons.Default.Lock,
+                    title = stringResource(R.string.bluetooth_media_lock_title),
+                    description = stringResource(R.string.bluetooth_media_lock_description),
+                    checked = uiState.settings.bluetoothMediaLock,
+                    onCheckedChange = { viewModel.updateBluetoothMediaLock(it) },
                 )
                 val fadeOutMethod = uiState.settings.fadeOutMethod
                 val fadeOutMethodAvailable = fadeOutMethod != FadeOutMethod.Shizuku ||

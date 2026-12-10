@@ -5,6 +5,7 @@ const val TRACK_END_MAX_WAIT_MINUTES = 15
 
 data class UserSettings(
     val stopMediaPlayback: Boolean = true,
+    val bluetoothMediaLock: Boolean = true,
     val fadeOutDurationSeconds: Int = 30,
     val fadeOutMethod: FadeOutMethod = FadeOutMethod.Default,
     val trackEndMethod: TrackEndMethod = TrackEndMethod.Default,

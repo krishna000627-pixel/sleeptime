@@ -16,4 +16,7 @@ enum class TimerPhase {
     // Countdown is over, but the playing song is allowed to finish before the fade.
     WAITING_FOR_TRACK_END,
     FADING_OUT,
+
+    // Timer ended and Bluetooth Media Lock is actively blocking accidental playback resumes.
+    MEDIA_LOCKED,
 }

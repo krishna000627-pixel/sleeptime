@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 interface SettingsRepository {
     val settings: Flow<UserSettings>
     suspend fun updateStopMediaPlayback(enabled: Boolean)
+    suspend fun updateBluetoothMediaLock(enabled: Boolean)
     suspend fun updateFadeOutDuration(seconds: Int)
     suspend fun updateFadeOutMethod(method: FadeOutMethod)
     suspend fun updateTrackEndMethod(method: TrackEndMethod)

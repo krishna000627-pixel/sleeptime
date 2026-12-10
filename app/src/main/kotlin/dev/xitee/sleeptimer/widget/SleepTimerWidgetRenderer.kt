@@ -85,6 +85,14 @@ internal object SleepTimerWidgetRenderer {
                 )
                 views.setOnClickPendingIntent(R.id.widget_root, cancelPendingIntent(context))
             }
+            TimerPhase.MEDIA_LOCKED -> {
+                views.setViewVisibility(R.id.widget_minutes, View.GONE)
+                views.setTextViewText(
+                    R.id.widget_label,
+                    context.getString(R.string.widget_media_locked),
+                )
+                views.setOnClickPendingIntent(R.id.widget_root, cancelPendingIntent(context))
+            }
         }
         appWidgetManager.updateAppWidget(appWidgetId, views)
     }

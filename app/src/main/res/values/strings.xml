@@ -24,6 +24,7 @@
     <!-- Quick Settings tile (name and minutes reuse app_name / widget_minutes) -->
     <string name="qs_tile_waiting_for_track_end">Song ending</string>
     <string name="qs_tile_fading_out">Fading out</string>
+    <string name="qs_tile_media_locked">Media locked</string>
 
     <!-- Notification strings live in :core:service to keep them next to the consumer. -->
 
@@ -43,4 +44,5 @@
     <string name="widget_tap_to_cancel">Tap to cancel</string>
     <string name="widget_waiting_for_track_end">Waiting for the song to end</string>
     <string name="widget_fading_out">Fading out playback</string>
+    <string name="widget_media_locked">Media locked - tap to unlock</string>
 </resources>

@@ -38,6 +38,7 @@ class SettingsRepositoryImpl @Inject constructor(
 
     private companion object {
         val STOP_MEDIA = booleanPreferencesKey("stop_media_playback")
+        val BLUETOOTH_MEDIA_LOCK = booleanPreferencesKey("bluetooth_media_lock")
         val FADE_OUT_DURATION = intPreferencesKey("fade_out_duration_seconds")
         val FADE_OUT_METHOD = stringPreferencesKey("fade_out_method")
         val TRACK_END_METHOD = stringPreferencesKey("track_end_method")
@@ -100,6 +101,7 @@ class SettingsRepositoryImpl @Inject constructor(
         val d = UserSettings()
         UserSettings(
             stopMediaPlayback = prefs[STOP_MEDIA] ?: d.stopMediaPlayback,
+            bluetoothMediaLock = prefs[BLUETOOTH_MEDIA_LOCK] ?: d.bluetoothMediaLock,
             fadeOutDurationSeconds = prefs[FADE_OUT_DURATION] ?: d.fadeOutDurationSeconds,
             fadeOutMethod = FadeOutMethod.fromStorage(prefs[FADE_OUT_METHOD]),
             trackEndMethod = TrackEndMethod.fromStorage(prefs[TRACK_END_METHOD]),
@@ -126,6 +128,10 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun updateStopMediaPlayback(enabled: Boolean) {
         dataStore.edit { it[STOP_MEDIA] = enabled }
+    }
+
+    override suspend fun updateBluetoothMediaLock(enabled: Boolean) {
+        dataStore.edit { it[BLUETOOTH_MEDIA_LOCK] = enabled }
     }
 
     override suspend fun updateFadeOutDuration(seconds: Int) {

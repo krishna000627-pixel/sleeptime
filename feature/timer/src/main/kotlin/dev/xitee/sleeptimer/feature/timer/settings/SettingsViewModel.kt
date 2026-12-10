@@ -75,6 +75,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.updateStopMediaPlayback(enabled) }
     }
 
+    fun updateBluetoothMediaLock(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.updateBluetoothMediaLock(enabled) }
+    }
+
     fun updateFadeOutDuration(seconds: Int) {
         viewModelScope.launch { settingsRepository.updateFadeOutDuration(seconds) }
     }

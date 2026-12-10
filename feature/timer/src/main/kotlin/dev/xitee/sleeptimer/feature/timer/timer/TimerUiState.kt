@@ -15,4 +15,6 @@ sealed interface TimerUiState {
     data object WaitingForTrackEnd : TimerUiState
 
     data object FadingOut : TimerUiState
+
+    data object MediaLocked : TimerUiState
 }

@@ -146,6 +146,11 @@
     <string name="accessibility_action_open_settings">Open settings</string>
 
 
+    <!-- Bluetooth Media Lock -->
+    <string name="bluetooth_media_lock_title">Bluetooth media lock</string>
+    <string name="bluetooth_media_lock_description">Keep blocking playback after timer ends so earbud taps cannot resume audio</string>
+    <string name="media_locked_status">Media locked - tap stop to unlock</string>
+
     <!-- Battery Optimization -->
     <string name="category_battery">Reliability</string>
     <string name="battery_unrestricted_title">Unrestricted battery</string>

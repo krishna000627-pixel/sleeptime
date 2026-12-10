@@ -51,6 +51,7 @@ class TimerNotificationManager @Inject constructor(
             phase == TimerPhase.WAITING_FOR_TRACK_END ->
                 context.getString(R.string.notification_waiting_for_track_end)
             phase == TimerPhase.FADING_OUT -> context.getString(R.string.notification_fading_out)
+            phase == TimerPhase.MEDIA_LOCKED -> context.getString(R.string.notification_media_locked)
             remainingMinutes > 0 -> context.resources.getQuantityString(
                 R.plurals.notification_minutes_remaining,
                 remainingMinutes,
@@ -75,7 +76,7 @@ class TimerNotificationManager @Inject constructor(
         val addPendingIntent = servicePendingIntent(SleepTimerService.ACTION_ADD_MINUTES, requestCode = 2)
         val cancelPendingIntent = servicePendingIntent(SleepTimerService.ACTION_CANCEL, requestCode = 3)
 
-        return NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_timer)
             .setContentTitle(context.getString(R.string.notification_content_title))
             .setContentText(contentText)
@@ -84,19 +85,25 @@ class TimerNotificationManager @Inject constructor(
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .addAction(
-                0,
-                context.getString(R.string.notification_action_subtract_minutes, stepMinutes),
-                subtractPendingIntent,
-            )
-            .addAction(
-                0,
-                context.getString(R.string.notification_action_add_minutes, stepMinutes),
-                addPendingIntent,
-            )
-            .addAction(0, context.getString(R.string.notification_action_cancel), cancelPendingIntent)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .build()
+
+        if (phase == TimerPhase.MEDIA_LOCKED) {
+            builder.addAction(0, context.getString(R.string.notification_action_unlock), cancelPendingIntent)
+        } else {
+            builder
+                .addAction(
+                    0,
+                    context.getString(R.string.notification_action_subtract_minutes, stepMinutes),
+                    subtractPendingIntent,
+                )
+                .addAction(
+                    0,
+                    context.getString(R.string.notification_action_add_minutes, stepMinutes),
+                    addPendingIntent,
+                )
+                .addAction(0, context.getString(R.string.notification_action_cancel), cancelPendingIntent)
+        }
+        return builder.build()
     }
 
     private fun servicePendingIntent(actionName: String, requestCode: Int): PendingIntent =

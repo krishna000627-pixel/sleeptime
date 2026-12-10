@@ -12,5 +12,7 @@
     <string name="notification_fading_out">Fading out playback</string>
     <string name="notification_action_add_minutes">+%d min</string>
     <string name="notification_action_subtract_minutes">-%d min</string>
+    <string name="notification_media_locked">Media locked - Bluetooth taps blocked</string>
     <string name="notification_action_cancel">Cancel</string>
+    <string name="notification_action_unlock">Unlock</string>
 </resources>
