@@ -32,6 +32,17 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -254,6 +265,16 @@ private fun TimerContent(
                 showInlineTitle = !isLandscape,
             )
 
+            val lockedState = uiState as? TimerUiState.MediaLocked
+            if (lockedState != null) {
+                MediaLockedContent(
+                    blockedAttempts = lockedState.blockedAttempts,
+                    onUnlock = viewModel::stopTimer,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                )
+            } else {
             val nowMillis by produceState(initialValue = System.currentTimeMillis()) {
                 while (true) {
                     value = System.currentTimeMillis()
@@ -468,6 +489,7 @@ private fun TimerContent(
             )
 
             Spacer(modifier = Modifier.height(32.dp))
+            }
         }
 
         // Landscape title: appears on the right edge, immediately below the settings
@@ -622,5 +644,97 @@ private fun ActionRow(
             enabled = isPlusEnabled,
             iconRotation = iconRotation,
         )
+    }
+}
+
+
+@Composable
+private fun MediaLockedContent(
+    blockedAttempts: Int,
+    onUnlock: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val theme = appTheme()
+    Column(
+        modifier = modifier.padding(horizontal = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(132.dp)
+                .clip(CircleShape)
+                .background(theme.surface1)
+                .border(2.dp, theme.accent.copy(alpha = 0.55f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Default.Lock,
+                contentDescription = null,
+                tint = theme.accent,
+                modifier = Modifier.size(56.dp),
+            )
+        }
+
+        Spacer(modifier = Modifier.height(28.dp))
+
+        Text(
+            text = stringResource(R.string.media_locked_title),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = theme.textPrimary,
+            textAlign = TextAlign.Center,
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            text = stringResource(R.string.media_locked_subtitle),
+            style = MaterialTheme.typography.bodyLarge,
+            color = theme.textDim,
+            textAlign = TextAlign.Center,
+        )
+
+        if (blockedAttempts > 0) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(theme.surface1)
+                    .border(1.dp, theme.accent.copy(alpha = 0.4f), RoundedCornerShape(50))
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.media_locked_blocked_count, blockedAttempts),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = theme.accent,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(36.dp))
+
+        Button(
+            onClick = onUnlock,
+            shape = RoundedCornerShape(50),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = theme.accent,
+                contentColor = theme.accentInk,
+            ),
+            modifier = Modifier.height(54.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Default.LockOpen,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = stringResource(R.string.media_locked_unlock_button),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        }
     }
 }

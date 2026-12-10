@@ -12,7 +12,9 @@
     <string name="notification_fading_out">Fading out playback</string>
     <string name="notification_action_add_minutes">+%d min</string>
     <string name="notification_action_subtract_minutes">-%d min</string>
-    <string name="notification_media_locked">Media locked - Bluetooth taps blocked</string>
+    <string name="notification_media_locked_title">Media Locked</string>
+    <string name="notification_media_locked">Bluetooth taps blocked - tap Unlock to resume audio</string>
+    <string name="notification_media_locked_attempts">Blocked %d playback attempts - tap Unlock to resume</string>
     <string name="notification_action_cancel">Cancel</string>
-    <string name="notification_action_unlock">Unlock</string>
+    <string name="notification_action_unlock">Unlock Media</string>
 </resources>

@@ -71,6 +71,8 @@ class SleepTimerService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var countdownJob: Job? = null
     private var mediaLockActive: Boolean = false
+    private var blockedAttempts: Int = 0
+    private val lockPrefs by lazy { getSharedPreferences("sleep_timer_lock", MODE_PRIVATE) }
 
     // Deadline on the elapsedRealtime clock. delay() ticks are uptime-based and pause
     // while the CPU deep-sleeps, so the remaining time must be re-derived from a clock
@@ -185,7 +187,15 @@ class SleepTimerService : Service() {
         // there is no countdown to modify. Skip straight to stopSelf — otherwise we
         // would never call startForeground within the 5-second window and crash with
         // ForegroundServiceDidNotStartInTimeException.
+        if (action == null && lockPrefs.getBoolean("media_locked", false)) {
+            enterMediaLockMode()
+            return START_STICKY
+        }
         if (action != ACTION_START && countdownJob?.isActive != true && !mediaLockActive) {
+            if (action == ACTION_CANCEL && lockPrefs.getBoolean("media_locked", false)) {
+                cancelTimer()
+                return START_NOT_STICKY
+            }
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -214,12 +224,14 @@ class SleepTimerService : Service() {
                 cancelTimer()
             }
         }
-        return START_NOT_STICKY
+        return if (mediaLockActive) START_STICKY else START_NOT_STICKY
     }
 
     private fun startTimer(durationMillis: Long) {
         timerGeneration++
         mediaLockActive = false
+        blockedAttempts = 0
+        lockPrefs.edit().putBoolean("media_locked", false).apply()
         mediaVolumeController.stopMediaLockGuard()
         val previousJob = countdownJob
 
@@ -379,6 +391,8 @@ class SleepTimerService : Service() {
 
     private fun cancelTimer() {
         mediaLockActive = false
+        blockedAttempts = 0
+        lockPrefs.edit().putBoolean("media_locked", false).apply()
         mediaVolumeController.stopMediaLockGuard()
         val job = countdownJob
         countdownJob = null
@@ -480,12 +494,7 @@ class SleepTimerService : Service() {
         updateShakeListening()
 
         if (settings.stopMediaPlayback && settings.bluetoothMediaLock) {
-            mediaLockActive = true
-            remainingMillis = 0L
-            updateTimerState(TimerPhase.MEDIA_LOCKED)
-            timerWidgetRefresher.refresh()
-            notificationManager.updateNotification(0, stepMinutes, TimerPhase.MEDIA_LOCKED)
-            mediaVolumeController.startMediaLockGuard(serviceScope)
+            enterMediaLockMode()
             return
         }
 
@@ -556,12 +565,51 @@ class SleepTimerService : Service() {
         }
     }
 
+    private fun enterMediaLockMode() {
+        mediaLockActive = true
+        blockedAttempts = 0
+        remainingMillis = 0L
+        lockPrefs.edit().putBoolean("media_locked", true).apply()
+        updateTimerState(TimerPhase.MEDIA_LOCKED)
+        timerWidgetRefresher.refresh()
+
+        notificationManager.createNotificationChannel()
+        val lockedNotification = notificationManager.buildNotification(
+            remainingMinutes = 0,
+            stepMinutes = stepMinutes,
+            phase = TimerPhase.MEDIA_LOCKED,
+            blockedAttempts = 0,
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ServiceCompat.startForeground(
+                this,
+                TimerNotificationManager.NOTIFICATION_ID,
+                lockedNotification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+            )
+        } else {
+            startForeground(TimerNotificationManager.NOTIFICATION_ID, lockedNotification)
+        }
+
+        mediaVolumeController.startMediaLockGuard(serviceScope) { count ->
+            blockedAttempts = count
+            updateTimerState(TimerPhase.MEDIA_LOCKED)
+            notificationManager.updateNotification(
+                remainingMinutes = 0,
+                stepMinutes = stepMinutes,
+                phase = TimerPhase.MEDIA_LOCKED,
+                blockedAttempts = count,
+            )
+        }
+    }
+
     private fun updateTimerState(phase: TimerPhase) {
         timerRepository.updateState(
             TimerState(
                 phase = phase,
                 totalDurationMillis = totalDurationMillis,
                 remainingMillis = remainingMillis,
+                blockedAttempts = if (phase == TimerPhase.MEDIA_LOCKED) blockedAttempts else 0,
             ),
         )
     }

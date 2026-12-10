@@ -46,12 +46,22 @@ class TimerNotificationManager @Inject constructor(
         remainingMinutes: Int,
         stepMinutes: Int,
         phase: TimerPhase = TimerPhase.RUNNING,
+        blockedAttempts: Int = 0,
     ): Notification {
+        val contentTitle = if (phase == TimerPhase.MEDIA_LOCKED) {
+            context.getString(R.string.notification_media_locked_title)
+        } else {
+            context.getString(R.string.notification_content_title)
+        }
         val contentText = when {
             phase == TimerPhase.WAITING_FOR_TRACK_END ->
                 context.getString(R.string.notification_waiting_for_track_end)
             phase == TimerPhase.FADING_OUT -> context.getString(R.string.notification_fading_out)
-            phase == TimerPhase.MEDIA_LOCKED -> context.getString(R.string.notification_media_locked)
+            phase == TimerPhase.MEDIA_LOCKED -> if (blockedAttempts > 0) {
+                context.getString(R.string.notification_media_locked_attempts, blockedAttempts)
+            } else {
+                context.getString(R.string.notification_media_locked)
+            }
             remainingMinutes > 0 -> context.resources.getQuantityString(
                 R.plurals.notification_minutes_remaining,
                 remainingMinutes,
@@ -78,7 +88,7 @@ class TimerNotificationManager @Inject constructor(
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_timer)
-            .setContentTitle(context.getString(R.string.notification_content_title))
+            .setContentTitle(contentTitle)
             .setContentText(contentText)
             .setContentIntent(contentIntent)
             .setOngoing(true)
@@ -118,10 +128,11 @@ class TimerNotificationManager @Inject constructor(
         remainingMinutes: Int,
         stepMinutes: Int,
         phase: TimerPhase = TimerPhase.RUNNING,
+        blockedAttempts: Int = 0,
     ) {
         notificationManager.notify(
             NOTIFICATION_ID,
-            buildNotification(remainingMinutes, stepMinutes, phase),
+            buildNotification(remainingMinutes, stepMinutes, phase, blockedAttempts),
         )
     }
 

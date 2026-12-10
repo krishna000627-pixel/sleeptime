@@ -10,6 +10,7 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.KeyEvent
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.xitee.sleeptimer.core.data.model.FadeOutMethod
@@ -26,11 +27,12 @@ import javax.inject.Singleton
 
 /**
  * Fades media out before pausing it, through the chosen [FadeOutMethod]: stepping
- * the system media volume, or a smooth per-player fade via Shizuku. The Shizuku
- * method falls back to the volume steps while Shizuku is not ready.
+ * the system media volume, or a smooth per-player fade via Shizuku.
  *
- * Also provides a persistent post-expiry Bluetooth Media Lock guard that blocks
- * accidental Bluetooth earbud/headset play gestures until explicitly unlocked.
+ * Also provides a persistent post-expiry Bluetooth Media Lock guard:
+ * 1. Saves and mutes STREAM_MUSIC to 0 while locked (restored cleanly on unlock) so zero audio leaks.
+ * 2. Holds AUDIOFOCUS_GAIN and re-claims it whenever another player steals focus.
+ * 3. Registers AudioPlaybackCallback + a 750ms watchdog to fire delayed PAUSE/STOP + MediaSession stops.
  */
 @Singleton
 class MediaVolumeController @Inject constructor(
@@ -42,15 +44,20 @@ class MediaVolumeController @Inject constructor(
     private val mediaSessionManager = context.getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager
     private val mainHandler = Handler(Looper.getMainLooper())
     private var originalVolume: Int = -1
+    private var lockedSavedVolume: Int = -1
 
     // True while the Shizuku player fade (instead of the stream volume) is applied.
     private var playerFadeActive = false
 
     // Active Bluetooth Media Lock guard state.
-    private var lockGuardActive = false
+    @Volatile private var lockGuardActive = false
     private var lockFocusRequest: AudioFocusRequest? = null
     private var lockPlaybackCallback: AudioManager.AudioPlaybackCallback? = null
     private var lockWatchdogJob: Job? = null
+    private var lockBurstJob: Job? = null
+    private var lastAttemptCountedAt: Long = 0L
+    private var blockedAttempts: Int = 0
+    private var onAttemptBlocked: ((Int) -> Unit)? = null
 
     /** Gets [method] ready, so the fade at timer expiry doesn't wait for Shizuku to bind. */
     suspend fun prepare(method: FadeOutMethod) {
@@ -123,23 +130,32 @@ class MediaVolumeController @Inject constructor(
     }
 
     fun pauseMedia() {
-        val focusRequest = buildMediaFocusRequest()
+        val focusRequest = buildMediaFocusRequest(scope = null)
         runCatching { audioManager.requestAudioFocus(focusRequest) }
         dispatchStopAndPauseKeys()
         stopActiveMediaSessions()
         runCatching { audioManager.abandonAudioFocusRequest(focusRequest) }
     }
 
-    /**
-     * Engages persistent 3-layer Bluetooth Media Lock:
-     * 1. Holds AUDIOFOCUS_GAIN so players drop audio focus.
-     * 2. Registers AudioPlaybackCallback to stop any playback the instant a Bluetooth gesture resumes it.
-     * 3. Runs a 1-second watchdog polling isMusicActive as a fallback for players that bypass callbacks.
-     */
-    fun startMediaLockGuard(scope: CoroutineScope) {
-        stopMediaLockGuard()
+    fun startMediaLockGuard(
+        scope: CoroutineScope,
+        onBlocked: (Int) -> Unit,
+    ) {
+        stopMediaLockGuard(restoreMutedVolume = false)
         lockGuardActive = true
-        val focusReq = buildMediaFocusRequest()
+        blockedAttempts = 0
+        lastAttemptCountedAt = 0L
+        onAttemptBlocked = onBlocked
+
+        // Save current media volume (if non-zero) and mute STREAM_MUSIC while locked so
+        // an accidental Bluetooth earbud play tap cannot leak even a split second of sound.
+        val currentVol = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+        if (lockedSavedVolume < 0 && currentVol > 0) {
+            lockedSavedVolume = currentVol
+        }
+        muteMediaStream()
+
+        val focusReq = buildMediaFocusRequest(scope)
         lockFocusRequest = focusReq
         runCatching { audioManager.requestAudioFocus(focusReq) }
 
@@ -153,27 +169,35 @@ class MediaVolumeController @Inject constructor(
                         usage == AudioAttributes.USAGE_UNKNOWN
                 }
                 if (hasMediaPlayback || audioManager.isMusicActive) {
-                    enforceLockedStop()
+                    triggerLockedStopBurst(scope, countAsAttempt = true)
                 }
             }
         }
         lockPlaybackCallback = callback
         runCatching { audioManager.registerAudioPlaybackCallback(callback, mainHandler) }
 
-        enforceLockedStop()
+        // Initial stop burst (not counted as a user bypass attempt).
+        triggerLockedStopBurst(scope, countAsAttempt = false)
 
         lockWatchdogJob = scope.launch {
             while (isActive && lockGuardActive) {
                 delay(LOCK_WATCHDOG_MILLIS)
-                if (lockGuardActive && audioManager.isMusicActive) {
-                    enforceLockedStop()
+                if (!lockGuardActive) break
+                if (audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) > 0) {
+                    muteMediaStream()
+                }
+                if (audioManager.isMusicActive) {
+                    triggerLockedStopBurst(scope, countAsAttempt = true)
                 }
             }
         }
     }
 
-    fun stopMediaLockGuard() {
+    fun stopMediaLockGuard(restoreMutedVolume: Boolean = true) {
         lockGuardActive = false
+        onAttemptBlocked = null
+        lockBurstJob?.cancel()
+        lockBurstJob = null
         lockWatchdogJob?.cancel()
         lockWatchdogJob = null
         lockPlaybackCallback?.let { cb ->
@@ -184,9 +208,48 @@ class MediaVolumeController @Inject constructor(
             runCatching { audioManager.abandonAudioFocusRequest(req) }
         }
         lockFocusRequest = null
+
+        if (restoreMutedVolume && lockedSavedVolume >= 0) {
+            runCatching {
+                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, lockedSavedVolume, 0)
+            }
+            lockedSavedVolume = -1
+        }
     }
 
-    private fun enforceLockedStop() {
+    private fun triggerLockedStopBurst(scope: CoroutineScope, countAsAttempt: Boolean) {
+        if (!lockGuardActive) return
+        if (countAsAttempt) {
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastAttemptCountedAt >= ATTEMPT_DEBOUNCE_MILLIS) {
+                lastAttemptCountedAt = now
+                blockedAttempts++
+                onAttemptBlocked?.invoke(blockedAttempts)
+            }
+        }
+        muteMediaStream()
+        enforceLockedStopOnce()
+
+        // Many players ignore a key event that lands 10ms after PLAY starts; follow up at 250ms.
+        lockBurstJob?.cancel()
+        lockBurstJob = scope.launch {
+            delay(250L)
+            if (lockGuardActive && audioManager.isMusicActive) {
+                muteMediaStream()
+                enforceLockedStopOnce()
+            }
+        }
+    }
+
+    private fun muteMediaStream() {
+        runCatching {
+            if (audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) > 0) {
+                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0)
+            }
+        }
+    }
+
+    private fun enforceLockedStopOnce() {
         lockFocusRequest?.let { req ->
             runCatching { audioManager.requestAudioFocus(req) }
         }
@@ -194,7 +257,7 @@ class MediaVolumeController @Inject constructor(
         stopActiveMediaSessions()
     }
 
-    private fun buildMediaFocusRequest(): AudioFocusRequest =
+    private fun buildMediaFocusRequest(scope: CoroutineScope?): AudioFocusRequest =
         AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setAudioAttributes(
                 AudioAttributes.Builder()
@@ -203,21 +266,21 @@ class MediaVolumeController @Inject constructor(
                     .build(),
             )
             .setOnAudioFocusChangeListener { change ->
-                if (lockGuardActive && (
+                if (lockGuardActive && scope != null && (
                         change == AudioManager.AUDIOFOCUS_LOSS ||
                             change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
                         )
                 ) {
-                    enforceLockedStop()
+                    triggerLockedStopBurst(scope, countAsAttempt = true)
                 }
             }
             .build()
 
     private fun dispatchStopAndPauseKeys() {
-        audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_STOP))
-        audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_STOP))
         audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE))
         audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE))
+        audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_STOP))
+        audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_STOP))
     }
 
     private fun stopActiveMediaSessions() {
@@ -227,8 +290,8 @@ class MediaVolumeController @Inject constructor(
         for (controller in controllers) {
             val state = controller.playbackState?.state
             if (state == null || state == PlaybackState.STATE_PLAYING || state == PlaybackState.STATE_BUFFERING) {
-                runCatching { controller.transportControls.stop() }
                 runCatching { controller.transportControls.pause() }
+                runCatching { controller.transportControls.stop() }
             }
         }
     }
@@ -248,6 +311,7 @@ class MediaVolumeController @Inject constructor(
         const val PAUSE_TIMEOUT_MILLIS = 3_000L
         const val PAUSE_POLL_MILLIS = 100L
         const val PAUSE_SETTLE_MILLIS = 500L
-        const val LOCK_WATCHDOG_MILLIS = 1_000L
+        const val LOCK_WATCHDOG_MILLIS = 750L
+        const val ATTEMPT_DEBOUNCE_MILLIS = 1_500L
     }
 }

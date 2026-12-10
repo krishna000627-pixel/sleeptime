@@ -16,5 +16,7 @@ sealed interface TimerUiState {
 
     data object FadingOut : TimerUiState
 
-    data object MediaLocked : TimerUiState
+    data class MediaLocked(
+        val blockedAttempts: Int = 0,
+    ) : TimerUiState
 }

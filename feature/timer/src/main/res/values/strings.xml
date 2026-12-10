@@ -150,6 +150,10 @@
     <string name="bluetooth_media_lock_title">Bluetooth media lock</string>
     <string name="bluetooth_media_lock_description">Keep blocking playback after timer ends so earbud taps cannot resume audio</string>
     <string name="media_locked_status">Media locked - tap stop to unlock</string>
+    <string name="media_locked_title">Media Locked</string>
+    <string name="media_locked_subtitle">Bluetooth and earbud play taps are blocked. Your volume will restore when you unlock.</string>
+    <string name="media_locked_blocked_count">Blocked %d playback attempts</string>
+    <string name="media_locked_unlock_button">Unlock Media</string>
 
     <!-- Battery Optimization -->
     <string name="category_battery">Reliability</string>

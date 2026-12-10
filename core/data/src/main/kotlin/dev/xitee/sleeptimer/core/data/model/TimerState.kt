@@ -7,6 +7,7 @@ data class TimerState(
     val phase: TimerPhase = TimerPhase.IDLE,
     val totalDurationMillis: Long = 0L,
     val remainingMillis: Long = 0L,
+    val blockedAttempts: Int = 0,
 )
 
 enum class TimerPhase {

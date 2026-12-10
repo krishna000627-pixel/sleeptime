@@ -79,7 +79,7 @@ class TimerViewModel @Inject constructor(
             }
             TimerPhase.WAITING_FOR_TRACK_END -> TimerUiState.WaitingForTrackEnd
             TimerPhase.FADING_OUT -> TimerUiState.FadingOut
-            TimerPhase.MEDIA_LOCKED -> TimerUiState.MediaLocked
+            TimerPhase.MEDIA_LOCKED -> TimerUiState.MediaLocked(blockedAttempts = timerState.blockedAttempts)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TimerUiState.Idle())
 
