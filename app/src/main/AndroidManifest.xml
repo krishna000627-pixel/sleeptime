@@ -2,55 +2,145 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- Required on targetSdk 30+ for PackageManager.getPackageInfo() to see Shizuku.
+         Keep in sync with ShizukuManager.MANAGER_PACKAGES. -->
+    <queries>
+        <package android:name="moe.shizuku.privileged.api" />
+        <package android:name="af.shizuku.plus.api" />
+    </queries>
+
     <application
+        android:name=".SleepTimerApp"
         android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="SleepTimer"
+        android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.SleepTimer">
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTask">
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@style/Theme.SleepTimer">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Long-pressing the QS tile opens the app instead of the default
+                 App-info screen. -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <service
-            android:name=".SleepTimerService"
+            android:name="dev.xitee.sleeptimer.core.service.SleepTimerService"
             android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Sleep timer countdown and post-timer media lock against accidental Bluetooth playback" />
+            android:foregroundServiceType="mediaPlayback" />
+
+        <!-- Quick Settings tile: starts the timer with the preset duration. The
+             tile label/icon here are what the user sees in the QS edit panel.
+             TOGGLEABLE_TILE deliberately keeps the tile tappable from the lock
+             screen: starting or cancelling the sleep timer on a nightstand must
+             not require an unlock. -->
+        <service
+            android:name=".tile.SleepTimerTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_timer"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
         </service>
 
+        <!-- Optional soft screen-lock via GLOBAL_ACTION_LOCK_SCREEN. exported="true"
+             is safe: only the system holds BIND_ACCESSIBILITY_SERVICE, and it only
+             binds after the user enables the service in accessibility settings. -->
         <service
-            android:name=".SleepMediaListenerService"
-            android:exported="false"
-            android:label="SleepTimer Media Control"
+            android:name="dev.xitee.sleeptimer.core.service.screen.LockAccessibilityService"
+            android:exported="true"
+            android:label="@string/accessibility_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_lock_service" />
+        </service>
+
+        <!-- Optional notification access, only used to read the playing song's
+             length via MediaSessionManager ("let the song finish"). exported="true"
+             is safe: only the system holds BIND_NOTIFICATION_LISTENER_SERVICE, and it
+             only binds after the user grants notification access. -->
+        <service
+            android:name="dev.xitee.sleeptimer.core.service.media.MediaNotificationListener"
+            android:exported="true"
+            android:label="@string/media_listener_label"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
 
-        <receiver
-            android:name=".BootReceiver"
-            android:exported="true">
+        <!-- Per-instance widget configuration, launched by the widget host on
+             placement (pre-Android 12) and via long-press -> edit (12+). Exported
+             because some launchers start it directly rather than through the
+             system's AppWidget grant mechanism. -->
+        <activity
+            android:name=".widget.SleepTimerWidgetConfigActivity"
+            android:exported="true"
+            android:theme="@style/Theme.SleepTimer">
             <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Home screen widget. exported=false is safe: APPWIDGET_UPDATE is a
+             protected system broadcast (delivered regardless), and it keeps the
+             internal WIDGET_START_TIMER trampoline action unreachable for other
+             apps — only our own PendingIntent can trigger it. -->
+        <receiver
+            android:name=".widget.SleepTimerWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_sleep_timer_info" />
+        </receiver>
+
+        <receiver
+            android:name=".receiver.SleepTimerDeviceAdminReceiver"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
             </intent-filter>
         </receiver>
+
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
     </application>
+
 </manifest>

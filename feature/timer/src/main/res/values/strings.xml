@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SleepTimer</string>
+    <string name="start_timer">Start timer</string>
+    <string name="stop_timer">Stop timer</string>
+    <string name="settings">Settings</string>
+    <string name="cd_step_minus">Decrease time</string>
+    <string name="cd_step_plus">Increase time</string>
+
+    <!-- Time units shown under the dial -->
+    <string name="time_unit_minute">minute</string>
+    <string name="time_unit_minutes">minutes</string>
+    <string name="time_unit_hr_min">hr · min</string>
+    <string name="ends_at_time">Ends at %1$s</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="category_appearance">Appearance</string>
+    <string name="stars_title">Stars background</string>
+    <string name="stars_description">Drifting starfield behind the dial</string>
+    <string name="launch_animation_title">Launch animation</string>
+    <string name="launch_animation_description">Rocket-style play button animation when starting the timer</string>
+    <string name="stars_unavailable">Not available on this theme</string>
+    <string name="auto_rotate_title">Auto-rotate</string>
+    <string name="auto_rotate_dialog_title">Choose rotation mode</string>
+    <string name="auto_rotate_system_title">System setting</string>
+    <string name="auto_rotate_system_description">Rotate only when system auto-rotate is on</string>
+    <string name="auto_rotate_always_title">Always</string>
+    <string name="auto_rotate_always_description">Rotate with the device, even if system rotation is locked</string>
+    <string name="auto_rotate_portrait_title">Portrait</string>
+    <string name="auto_rotate_portrait_description">Never rotate</string>
+    <string name="category_sleep_timer">Sleep Timer</string>
+    <string name="playback_title">Playback</string>
+    <string name="playback_description">Stop audio and video playback</string>
+    <string name="fade_out_title">Fade-out duration</string>
+    <string name="fade_out_seconds">%d seconds</string>
+    <string name="fade_out_method_hold_to_change">%1$s · hold to change</string>
+    <string name="fade_out_shizuku_missing">Shizuku access missing · tap to fix</string>
+    <string name="fade_out_change_method">Change method</string>
+    <string name="fade_out_method_dialog_title">Fade-out method</string>
+    <string name="fade_out_method_volume_steps_title">Volume steps</string>
+    <string name="fade_out_method_volume_steps_description">Lowers the system media volume step by step. No setup needed, but the steps can be audible.</string>
+    <string name="fade_out_method_shizuku_title">Smooth via Shizuku</string>
+    <string name="fade_out_method_shizuku_description">Fades the playing apps out smoothly via Shizuku. Without Shizuku, the volume steps are used.</string>
+    <string name="track_end_title">Let song finish</string>
+    <string name="track_end_off">Off</string>
+    <string name="track_end_minutes">max. %d min</string>
+    <string name="track_end_choose_method">Tap to set up</string>
+    <string name="track_end_hold_to_configure">Hold to configure</string>
+    <string name="track_end_notification_access_missing">Notification access missing · tap to fix</string>
+    <string name="track_end_shizuku_missing">Shizuku access missing · tap to fix</string>
+    <string name="track_end_change_method">Change method</string>
+    <string name="track_end_disable_hint">To turn it off, slide the control all the way to the left to "Off".</string>
+    <string name="track_end_method_dialog_title">Read song length</string>
+    <string name="track_end_method_notification_title">Notification access</string>
+    <string name="track_end_method_notification_description">Reads the song length from the system media sessions. SleepTimer does not read notification contents.</string>
+    <string name="track_end_method_shizuku_title">Shizuku</string>
+    <string name="track_end_method_shizuku_description">Reads the song length via Shizuku. No extra permission needed.</string>
+    <string name="notification_access_dialog_title">Notification access required</string>
+    <string name="notification_access_body_required">To read the song length this way, allow notification access for "SleepTimer song length" in the system settings. SleepTimer only uses it to read the length and position of the playing song and does not read any notification contents.</string>
+    <string name="shizuku_feature_track_end">Reading the song length this way requires Shizuku because Android only lets privileged apps see the media sessions of other apps.</string>
+    <string name="shizuku_feature_fade_out">A smooth fade-out requires Shizuku because Android only lets privileged apps change the volume of other apps.</string>
+    <string name="step_minutes_title">+/− step</string>
+    <string name="step_minutes_value">%d min</string>
+    <string name="shake_to_extend_title">Shake to extend</string>
+    <string name="shake_to_extend_description">Shake the phone to extend the running timer by the +/− step</string>
+    <string name="screen_title">Screen</string>
+    <string name="screen_description">Lock screen when timer ends (Shizuku optional)</string>
+    <string name="widget_config_title">Widget settings</string>
+    <string name="widget_config_description">Choose what a tap on this widget starts. Each widget can be configured individually.</string>
+    <string name="widget_config_save">Save</string>
+    <string name="widget_fixed_duration_title">Fixed duration</string>
+    <string name="widget_fixed_duration_off">This widget starts with the last used time</string>
+    <string name="widget_fixed_duration_on">This widget always starts with the duration below</string>
+
+    <string name="category_haptic">Haptic Feedback</string>
+    <string name="haptic_title">Haptic feedback</string>
+    <string name="haptic_description">Vibrate when using timer and controls</string>
+
+    <!-- Theme names -->
+    <string name="theme_midnight">Midnight</string>
+    <string name="theme_ocean">Ocean</string>
+    <string name="theme_ember">Ember</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_basic">Basic</string>
+    <string name="theme_amoled">AMOLED</string>
+
+    <!-- Shizuku dialog -->
+    <string name="shizuku_dialog_title">Shizuku required</string>
+    <string name="shizuku_body_not_installed">Shizuku is not installed. Tap below to learn how to install and set it up.</string>
+    <string name="shizuku_body_not_running">Shizuku is installed but not running. Open the Shizuku app and start the service.</string>
+    <string name="shizuku_body_permission">SleepTimer needs permission to use Shizuku.</string>
+    <string name="shizuku_body_ready">Shizuku is ready.</string>
+    <string name="shizuku_action_install">Install guide</string>
+    <string name="shizuku_action_open">Open Shizuku</string>
+    <string name="shizuku_action_grant">Grant permission</string>
+    <string name="shizuku_action_ok">OK</string>
+    <string name="shizuku_action_cancel">Cancel</string>
+
+    <!-- Shizuku feature explanations (per-toggle) -->
+    <string name="shizuku_feature_soft_screen_off">Soft screen-off simulates a power-button press via Shizuku, so biometric unlock keeps working.</string>
+    <string name="shizuku_feature_wifi">Turning off Wi-Fi after the timer ends requires Shizuku because modern Android versions block apps from toggling Wi-Fi directly.</string>
+    <string name="shizuku_feature_bluetooth">Turning off Bluetooth after the timer ends requires Shizuku because modern Android versions block apps from toggling Bluetooth directly.</string>
+
+    <!-- Short feature labels used in the startup permission dialog's bullet list -->
+    <string name="shizuku_feature_label_display">Turn off display</string>
+    <string name="shizuku_feature_label_wifi">Turn off Wi-Fi</string>
+    <string name="shizuku_feature_label_bluetooth">Turn off Bluetooth</string>
+    <string name="shizuku_feature_label_mobile_data">Turn off mobile data</string>
+    <string name="shizuku_startup_intro">Shizuku permission is missing for the following enabled features:</string>
+
+    <!-- Device admin required dialog (startup) -->
+    <string name="admin_dialog_title">Device admin permission required</string>
+    <string name="admin_body_required">Device admin permission is missing. Without it SleepTimer cannot lock the screen when the timer ends.</string>
+    <string name="admin_action_grant">Grant permission</string>
+
+    <!-- Generic dialog action used for startup permission warnings -->
+    <string name="dialog_action_ignore">Ignore</string>
+
+    <!-- Shizuku feature toggles -->
+    <string name="wifi_off_title">Turn off Wi-Fi</string>
+    <string name="wifi_off_description">Disable Wi-Fi when timer ends (requires Shizuku)</string>
+    <string name="bluetooth_off_title">Turn off Bluetooth</string>
+    <string name="bluetooth_off_description">Disable Bluetooth when timer ends (requires Shizuku)</string>
+    <string name="mobile_data_off_title">Turn off mobile data</string>
+    <string name="mobile_data_off_description">Disable mobile data when timer ends (requires Shizuku)</string>
+    <string name="shizuku_feature_mobile_data">Turning off mobile data after the timer ends requires Shizuku because Android blocks apps from toggling mobile data directly.</string>
+
+    <!-- Screen-lock method dialog -->
+    <string name="screen_method_dialog_title">Choose lock method</string>
+    <string name="screen_method_hard_title">Device admin</string>
+    <string name="screen_method_hard_description">Standard Android lock. Requires credential to unlock.</string>
+    <string name="screen_method_soft_title">Shizuku (soft)</string>
+    <string name="screen_method_soft_description">Simulates power button. Biometric unlock stays active.</string>
+    <string name="screen_method_accessibility_title">Accessibility (soft)</string>
+    <string name="screen_method_accessibility_description">Locks like the power button via an accessibility service. Biometric unlock stays active, no Shizuku needed.</string>
+    <string name="screen_method_active_hard">Turn off display - Device admin</string>
+    <string name="screen_method_active_soft">Turn off display - Shizuku</string>
+    <string name="screen_method_active_accessibility">Turn off display - Accessibility</string>
+    <string name="screen_method_hard_revoked">Turn off display - Device admin permission missing</string>
+    <string name="screen_method_accessibility_revoked">Turn off display - Accessibility service disabled</string>
+
+    <!-- Accessibility service required dialog -->
+    <string name="accessibility_dialog_title">Accessibility service required</string>
+    <string name="accessibility_body_required">To lock the screen this way, enable "SleepTimer screen lock" in the system accessibility settings. SleepTimer only uses it to lock the screen and does not read any screen content.</string>
+    <string name="accessibility_action_open_settings">Open settings</string>
+
+
+    <!-- Battery Optimization -->
+    <string name="category_battery">Reliability</string>
+    <string name="battery_unrestricted_title">Unrestricted battery</string>
+    <string name="battery_unrestricted_enabled">Allowed - timer stays accurate overnight</string>
+    <string name="battery_unrestricted_disabled">Tap to disable battery optimization for overnight timers</string>
+
+    <!-- About -->
+    <string name="category_about">About</string>
+    <string name="about_title">About</string>
+    <string name="about_entry_title">About this app</string>
+    <string name="about_entry_description">Version, source code and support</string>
+    <string name="about_version_title">Version</string>
+    <string name="about_author_title">Author</string>
+    <string name="about_author_value">Xitee</string>
+    <string name="about_repo_title">Source code</string>
+    <string name="about_repo_value">github.com/Xitee1/sleep-timer</string>
+    <string name="about_donate_title">Donate</string>
+    <string name="about_donate_description">If this app is helpful and you\'d like to support me, you can do so here.</string>
+</resources>
