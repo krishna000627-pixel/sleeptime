@@ -156,12 +156,10 @@
     <string name="category_about">About</string>
     <string name="about_title">About</string>
     <string name="about_entry_title">About this app</string>
-    <string name="about_entry_description">Version, source code and support</string>
+    <string name="about_entry_description">Version and source code</string>
     <string name="about_version_title">Version</string>
     <string name="about_author_title">Author</string>
-    <string name="about_author_value">Xitee</string>
+    <string name="about_author_value">Krishna Tiwari</string>
     <string name="about_repo_title">Source code</string>
-    <string name="about_repo_value">github.com/Xitee1/sleep-timer</string>
-    <string name="about_donate_title">Donate</string>
-    <string name="about_donate_description">If this app is helpful and you\'d like to support me, you can do so here.</string>
+    <string name="about_repo_value">github.com/krishna000627-pixel/sleeptime</string>
 </resources>

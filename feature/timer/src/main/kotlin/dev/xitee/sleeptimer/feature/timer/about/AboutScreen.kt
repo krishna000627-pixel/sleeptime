@@ -26,7 +26,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
@@ -52,8 +51,7 @@ import dev.xitee.sleeptimer.feature.timer.theme.ProvideAppTheme
 import dev.xitee.sleeptimer.feature.timer.theme.appTheme
 import dev.xitee.sleeptimer.feature.timer.timer.components.TimerBackground
 
-private const val REPO_URL = "https://github.com/Xitee1/sleep-timer"
-private const val DONATE_URL = "https://github.com/Xitee1/Xitee1/blob/main/donate.md"
+private const val REPO_URL = "https://github.com/krishna000627-pixel/sleeptime"
 
 @Composable
 fun AboutScreen(
@@ -124,12 +122,6 @@ private fun AboutContent(
                     title = stringResource(R.string.about_repo_title),
                     value = stringResource(R.string.about_repo_value),
                     onClick = { openUrl(REPO_URL) },
-                )
-                AboutRow(
-                    icon = Icons.Default.FavoriteBorder,
-                    title = stringResource(R.string.about_donate_title),
-                    value = stringResource(R.string.about_donate_description),
-                    onClick = { openUrl(DONATE_URL) },
                 )
 
                 Spacer(modifier = Modifier.height(32.dp))
